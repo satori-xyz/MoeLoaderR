@@ -216,16 +216,14 @@ public static class UiUtility
 
     public static BitmapImage SafeLoadBitmapImage(Stream ms)
     {
-        var bitimg = new BitmapImage
-        {
-            CacheOption = BitmapCacheOption.OnLoad,
-            CreateOptions = BitmapCreateOptions.IgnoreColorProfile
-        };
+        var bitimg = new BitmapImage();
         bitimg.BeginInit();
+        // WPF applies these options only during initialization. The HTTP stream closes after decoding.
+        bitimg.CacheOption = BitmapCacheOption.OnLoad;
+        bitimg.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
         bitimg.StreamSource = ms;
         bitimg.EndInit();
         bitimg.Freeze();
-        //ms.Dispose();
         return bitimg;
     }
 
@@ -233,9 +231,11 @@ public static class UiUtility
     {
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
-            var bitmap = new Draw.Bitmap(stream);
-            var ms = new MemoryStream();
+            if (stream.CanSeek) stream.Position = 0;
+            using var bitmap = new Draw.Bitmap(stream);
+            using var ms = new MemoryStream();
             bitmap.Save(ms, Draw.Imaging.ImageFormat.Png);
+            ms.Position = 0;
             return SafeLoadBitmapImage(ms);
         }
         return null;

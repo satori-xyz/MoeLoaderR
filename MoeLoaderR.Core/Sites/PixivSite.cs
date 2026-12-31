@@ -207,6 +207,8 @@ public class PixivSite : MoeSite
                     if (item.image_urls?.original != null)
                     {
                         var child = new MoeItem(this, para);
+                        if (item.image_urls.large != null)
+                            child.Urls.Add(DownloadTypeEnum.Large, $"{item.image_urls.large}".Replace("https://i.pximg.net", replaceTo), referer);
                         var imgUrlO = $"{item.image_urls?.original}".Replace("https://i.pximg.net", replaceTo);
                         child.Urls.Add(new UrlInfo(DownloadTypeEnum.Origin, imgUrlO, homeurl));
                         img.ChildrenItems.Add(child);
@@ -427,26 +429,30 @@ public class PixivSite : MoeSite
 
     public async Task GetDetailPageTask(MoeItem img, SearchPara para, CancellationToken token)
     {
+        if (img.ChildrenItems.Count > 0) return;
         var net = Net.CloneWithCookie();
         var json = await net.GetJsonAsync($"{HomeUrl}/ajax/illust/{img.Id}/pages", showSearchMessage: false,
             token: token);
-        var img1 = json?.body?[0];
+        token.ThrowIfCancellationRequested();
+        if (img.ChildrenItems.Count > 0 || json?.body is not JArray { Count: > 0 } list) return;
+        var img1 = list[0];
         var refer = $"{HomeUrl}/artworks/{img.Id}";
         if (img1 != null)
         {
-            //img.Urls.Add(2, $"{img1.urls.small}", refer);
-            img.Urls.Add(DownloadTypeEnum.Large, $"{img1.urls.regular}", refer);
-            img.Urls.Add(DownloadTypeEnum.Origin, $"{img1.urls.original}", refer);
+            img.Urls.Add(DownloadTypeEnum.Large, (string)img1["urls"]?["regular"], refer);
+            img.Urls.Add(DownloadTypeEnum.Origin, (string)img1["urls"]?["original"], refer);
         }
 
-        var list = (JArray) json?.body;
-        if (list?.Count > 1)
-            foreach (var item in json.body)
+        if (list.Count > 1)
+            foreach (var item in list)
             {
-                var imgItem = new MoeItem(this, para);
-                //imgItem.Urls.Add(2, $"{img1?.urls.small}", refer);
-                imgItem.Urls.Add(DownloadTypeEnum.Large, $"{img1?.urls.regular}", refer);
-                imgItem.Urls.Add(DownloadTypeEnum.Origin, $"{item?.urls?.original}", refer);
+                var imgItem = new MoeItem(this, para)
+                {
+                    Width = (int?)item["width"] ?? img.Width,
+                    Height = (int?)item["height"] ?? img.Height
+                };
+                imgItem.Urls.Add(DownloadTypeEnum.Large, (string)item["urls"]?["regular"], refer);
+                imgItem.Urls.Add(DownloadTypeEnum.Origin, (string)item["urls"]?["original"], refer);
                 img.ChildrenItems.Add(imgItem);
             }
     }

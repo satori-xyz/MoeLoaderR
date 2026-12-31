@@ -259,10 +259,10 @@ public partial class SearchControl
 
     private async void AccountButtonOnClick(object sender, RoutedEventArgs e)
     {
-        var wnd = new LoginWindow();
-        await wnd.Init(Settings, Settings.SiteManager.CurrentSelectedSite);
         try
         {
+            var wnd = new LoginWindow();
+            await wnd.Init(Settings, Settings.SiteManager.CurrentSelectedSite);
             wnd.Owner = Application.Current.MainWindow;
             wnd.ShowDialog();
             MoeSitesComboBoxOnSelectionChanged(1);
@@ -270,6 +270,7 @@ public partial class SearchControl
         catch (Exception ex)
         {
             Ex.Log(ex);
+            MessageBox.Show("登录窗口打开失败：" + ex.GetBaseException().Message + "\n详细信息已写入运行日志。", "MoeLoaderR", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
